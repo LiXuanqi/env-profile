@@ -30,12 +30,8 @@ struct Cli {
 #[derive(Debug, Subcommand)]
 enum Command {
     /// Switch to a profile.
+    #[command(visible_alias = "s")]
     Switch {
-        /// Profile name. If omitted, an interactive picker is opened.
-        profile: Option<String>,
-    },
-    /// Alias for switch.
-    S {
         /// Profile name. If omitted, an interactive picker is opened.
         profile: Option<String>,
     },
@@ -65,9 +61,7 @@ fn run() -> Result<()> {
     }
 
     match cli.command {
-        Some(Command::Switch { profile }) | Some(Command::S { profile }) => {
-            switch_profile(profile, cli.emit_shell)
-        }
+        Some(Command::Switch { profile }) => switch_profile(profile, cli.emit_shell),
         Some(Command::List) => list_profiles(),
         Some(Command::Current) => current_profile(),
         None => {

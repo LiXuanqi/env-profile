@@ -93,6 +93,28 @@ fn emit_shell_switch_exports_profile_and_current_reads_session_state() {
 }
 
 #[test]
+fn emit_shell_s_alias_routes_to_switch() {
+    let dir = temp_dir("alias");
+    let config = write_config(&dir);
+    let state = dir.join("sessions");
+
+    let output = ep()
+        .args(["--emit-shell", "s", "org_a"])
+        .env("EP_CONFIG_PATH", &config)
+        .env("EP_STATE_DIR", &state)
+        .env("EP_SESSION_ID", "session-1")
+        .env("EP_SHELL_PID", std::process::id().to_string())
+        .output()
+        .unwrap();
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.contains("export OPENAI_API_KEY='sk-org-a'"));
+
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
 fn switching_profiles_unsets_previous_managed_variables_missing_from_target() {
     let dir = temp_dir("stale");
     let config = write_config(&dir);
