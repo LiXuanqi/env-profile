@@ -501,3 +501,47 @@ Security requirements:
   - Why unresolved: not required for the initial workflow
 - Add a dedicated deactivate command.
   - Why unresolved: not requested for MVP, though the state model can accommodate it
+
+## 13. Rust Implementation Guidance
+
+This section is non-normative. It records recommended Rust libraries for an implementation that satisfies the behavior defined above.
+
+Recommended runtime dependencies:
+
+- `clap` with the `derive` feature:
+  - command parsing for `switch`, `s`, `list`, `current`, and internal support flags such as `--emit-shell`
+- `serde` with the `derive` feature:
+  - typed serialization and deserialization for config and session-state data
+- `toml`:
+  - parsing `~/.config/env-profile/config.toml`
+- `serde_json`:
+  - storing machine-owned session-state records under `~/.local/state/env-profile/sessions/`
+- `thiserror`:
+  - typed domain errors for config validation, profile lookup, shell emission, and state handling
+- `anyhow`:
+  - ergonomic error propagation at the CLI boundary
+- `fs-err`:
+  - filesystem operations with path-aware error messages
+- `shell-escape`:
+  - shell-safe escaping for emitted `export` commands
+- `dialoguer` and `console`:
+  - interactive profile selection through the terminal without contaminating shell-evaluated `stdout`
+- `rustix` with the `process` feature:
+  - process checks for opportunistic stale-session cleanup
+
+Recommended development dependencies:
+
+- `assert_cmd`:
+  - command-level CLI tests
+- `tempfile`:
+  - isolated config and state directories in tests
+- `insta`:
+  - snapshot tests for shell-emission output and read-only command formatting
+- `portable-pty`:
+  - pseudo-terminal integration tests for interactive selection and shell-hook behavior
+
+Implementation note:
+
+- Avoid relying on platform-convention directory helpers such as `directories::ProjectDirs` for the required config and state paths. This specification explicitly requires Unix-style paths under the user home directory on both macOS and Linux:
+  - `~/.config/env-profile/config.toml`
+  - `~/.local/state/env-profile/sessions/`
