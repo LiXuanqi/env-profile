@@ -3,6 +3,30 @@
 `ep` switches named environment-variable profiles for the current interactive
 `zsh` or `bash` session.
 
+## Installation
+
+Install from crates.io:
+
+```sh
+cargo install env-profile
+```
+
+This installs the `ep` binary into Cargo's bin directory, usually
+`~/.cargo/bin`. Make sure that directory is on your `PATH`:
+
+```sh
+export PATH="$HOME/.cargo/bin:$PATH"
+```
+
+Verify the binary is available:
+
+```sh
+ep --help
+```
+
+After installation, add the shell hook below to `.zshrc` or `.bashrc` so
+`ep switch` and `ep s` can update the current shell environment.
+
 ## Config
 
 Create `~/.config/env-profile/config.toml`:
