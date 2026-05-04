@@ -53,6 +53,12 @@ pub enum EpError {
         "interactive selection requires a controlling terminal; pass a profile name in non-interactive contexts"
     )]
     InteractiveUnavailable,
+
+    #[error("no profile selected; environment unchanged")]
+    ProfileSelectionCancelled,
+
+    #[error("profile selection interrupted; environment unchanged")]
+    ProfileSelectionInterrupted,
 }
 
 impl EpError {
@@ -67,7 +73,9 @@ impl EpError {
             | Self::MissingSessionId
             | Self::StateIo { .. }
             | Self::StateParse { .. }
-            | Self::InteractiveUnavailable => 1,
+            | Self::InteractiveUnavailable
+            | Self::ProfileSelectionCancelled
+            | Self::ProfileSelectionInterrupted => 1,
         }
     }
 }

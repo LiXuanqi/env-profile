@@ -54,8 +54,8 @@ _ep_init_session
 
 ## Commands
 
-- `ep list` prints profile names and descriptions, never values.
-- `ep current` prints the active profile for this shell session.
+- `ep list` prints profile names, descriptions, and managed variable names, never values.
+- `ep current` prints the active profile and managed variable names for this shell session.
 - `ep switch org_a` or `ep s org_a` activates a profile.
 - `ep switch` or `ep s` opens a terminal picker.
 

@@ -32,7 +32,7 @@ Included in this spec:
 - switching profiles in the current `zsh` or `bash` shell session
 - interactive and non-interactive profile selection
 - per-shell active-profile tracking in local session state
-- read-only commands to inspect available profiles and the current active profile
+- read-only commands to inspect available profiles, profile variable names, and the current active profile
 - profile descriptions to help users choose among similar profiles
 
 Explicitly excluded from this spec:
@@ -253,9 +253,9 @@ In read-only mode:
 
 ### 5.4 Output Contracts
 
-- `ep list` MUST print available profile names and SHOULD print profile descriptions when present.
+- `ep list` MUST print available profile names and SHOULD print profile descriptions and variable names when present.
 - `ep list` MUST NOT print secret values.
-- `ep current` MUST print the active profile name only.
+- `ep current` MUST print the active profile name and SHOULD print the managed variable names associated with the active profile.
 - `ep current` MUST resolve state for the current shell session rather than a global process-independent active profile.
 - If no profile is active, `ep current` SHOULD print a clear empty-state message and return a non-error status.
 
@@ -305,11 +305,13 @@ In read-only mode:
   - loads config
   - prints profile names
   - SHOULD print descriptions when present
+  - SHOULD print variable names when present
   - does not consult shell-emission mode
 - `ep current`:
   - loads session state for the current shell
-  - prints only the active profile name
-  - does not print variable names or values in v1
+  - prints the active profile name
+  - SHOULD print managed variable names
+  - does not print variable values in v1
 
 ### 6.4 Switching Semantics
 
@@ -487,7 +489,7 @@ Security requirements:
 - End-to-end or smoke checks:
   - switch from profile `A` to profile `B` and verify stale variables are removed
   - verify `ep list` does not print secret values
-  - verify `ep current` prints only the active profile name
+- verify `ep current` prints the active profile name and managed variable names without printing secret values
 - Acceptance criteria:
   - a user can define multiple profiles in TOML and switch between them in the current `zsh` or `bash` shell without manually writing `export` commands
 
@@ -497,8 +499,8 @@ Security requirements:
   - Why unresolved: useful, but not required for MVP
 - Add profile inheritance, composition, or layered global plus project-local config.
   - Why unresolved: explicitly out of scope for v1
-- Add richer read-only inspection such as `ep current --verbose` with redacted variable names.
-  - Why unresolved: not required for the initial workflow
+- Add richer read-only inspection such as value redaction controls or verbose state metadata.
+  - Why unresolved: variable-name display is included in v1, but deeper inspection is not required for the initial workflow
 - Add a dedicated deactivate command.
   - Why unresolved: not requested for MVP, though the state model can accommodate it
 

@@ -1,7 +1,7 @@
 use crate::config::Profile;
 use crate::error::{EpError, Result};
 use crate::planner::SwitchPlan;
-use inquire::Select;
+use inquire::{InquireError, Select};
 use std::collections::BTreeMap;
 
 pub fn emit_plan(plan: &SwitchPlan) -> String {
@@ -32,9 +32,17 @@ pub fn choose_profile(profiles: &BTreeMap<String, Profile>) -> Result<String> {
     let options = profile_options(profiles);
     let selected = Select::new("Select profile:", options)
         .prompt()
-        .map_err(|_| EpError::InteractiveUnavailable)?;
+        .map_err(map_inquire_error)?;
 
     Ok(selected.name)
+}
+
+fn map_inquire_error(error: InquireError) -> EpError {
+    match error {
+        InquireError::OperationCanceled => EpError::ProfileSelectionCancelled,
+        InquireError::OperationInterrupted => EpError::ProfileSelectionInterrupted,
+        _ => EpError::InteractiveUnavailable,
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -146,5 +154,25 @@ mod tests {
         assert_eq!(options[0].to_string(), "org_a - Org A dev");
         assert_eq!(options[1].name, "org_b");
         assert_eq!(options[1].to_string(), "org_b");
+    }
+
+    #[test]
+    fn maps_picker_cancel_to_friendly_error() {
+        let err = map_inquire_error(InquireError::OperationCanceled);
+
+        assert_eq!(
+            err.to_string(),
+            "no profile selected; environment unchanged"
+        );
+    }
+
+    #[test]
+    fn maps_picker_interrupt_to_friendly_error() {
+        let err = map_inquire_error(InquireError::OperationInterrupted);
+
+        assert_eq!(
+            err.to_string(),
+            "profile selection interrupted; environment unchanged"
+        );
     }
 }

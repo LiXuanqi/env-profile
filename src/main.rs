@@ -108,12 +108,14 @@ fn list_profiles() -> Result<()> {
     match Config::load_optional()? {
         Some(config) if !config.profiles.is_empty() => {
             for (name, profile) in config.profiles {
+                println!("{name}");
                 match profile.description {
                     Some(description) if !description.is_empty() => {
-                        println!("{name}\t{description}");
+                        println!("  description: {description}");
                     }
-                    _ => println!("{name}"),
+                    _ => {}
                 }
+                println!("  vars: {}", format_var_names(profile.vars.keys()));
             }
         }
         _ => println!(
@@ -130,9 +132,24 @@ fn current_profile() -> Result<()> {
     store.collect_garbage();
 
     match store.load_current()? {
-        Some(state) => println!("{}", state.active_profile),
+        Some(state) => {
+            println!("active profile: {}", state.active_profile);
+            println!(
+                "vars: {}",
+                format_var_names(state.managed_variable_names.iter())
+            );
+        }
         None => println!("No active profile for this shell session"),
     }
 
     Ok(())
+}
+
+fn format_var_names<'a>(names: impl IntoIterator<Item = &'a String>) -> String {
+    let names = names.into_iter().map(String::as_str).collect::<Vec<_>>();
+    if names.is_empty() {
+        "(none)".to_owned()
+    } else {
+        names.join(", ")
+    }
 }

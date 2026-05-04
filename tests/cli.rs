@@ -52,6 +52,8 @@ fn list_prints_names_and_descriptions_without_values() {
     let stdout = String::from_utf8(output.stdout).unwrap();
     assert!(stdout.contains("org_a"));
     assert!(stdout.contains("Org A development"));
+    assert!(stdout.contains("OPENAI_API_KEY"));
+    assert!(stdout.contains("ONLY_A"));
     assert!(!stdout.contains("sk-org-a"));
     assert!(!stdout.contains("adm-org-b"));
 
@@ -87,7 +89,10 @@ fn emit_shell_switch_exports_profile_and_current_reads_session_state() {
         .unwrap();
 
     assert!(current.status.success());
-    assert_eq!(String::from_utf8(current.stdout).unwrap().trim(), "org_a");
+    let stdout = String::from_utf8(current.stdout).unwrap();
+    assert!(stdout.contains("active profile: org_a"));
+    assert!(stdout.contains("vars: ONLY_A, OPENAI_API_KEY"));
+    assert!(!stdout.contains("sk-org-a"));
 
     let _ = fs::remove_dir_all(dir);
 }
