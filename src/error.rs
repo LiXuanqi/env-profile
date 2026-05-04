@@ -53,9 +53,6 @@ pub enum EpError {
         "interactive selection requires a controlling terminal; pass a profile name in non-interactive contexts"
     )]
     InteractiveUnavailable,
-
-    #[error("invalid selection")]
-    InvalidSelection,
 }
 
 impl EpError {
@@ -70,8 +67,7 @@ impl EpError {
             | Self::MissingSessionId
             | Self::StateIo { .. }
             | Self::StateParse { .. }
-            | Self::InteractiveUnavailable
-            | Self::InvalidSelection => 1,
+            | Self::InteractiveUnavailable => 1,
         }
     }
 }

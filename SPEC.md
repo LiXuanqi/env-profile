@@ -96,7 +96,7 @@ The system consists of a standalone CLI binary, a user-managed TOML configuratio
 Interactive variant:
 
 1. User runs `ep switch` with no profile name.
-2. The CLI presents an interactive profile picker using the controlling terminal.
+2. The CLI presents an interactive profile picker using the controlling terminal. Rust implementations SHOULD use `inquire::Select` or an equivalent full-screen-style terminal selector rather than a numeric prompt.
 3. After selection, the CLI emits only shell-safe mutation commands to `stdout`.
 4. The shell hook evaluates the emitted commands in the current shell.
 
@@ -244,7 +244,7 @@ In shell-emission mode:
 
 - `stdout` MUST contain only shell-safe commands intended for evaluation
 - `stderr` MAY contain user-facing diagnostics
-- interactive prompts MUST use the controlling terminal rather than contaminating `stdout`
+- interactive prompts MUST use the controlling terminal or `stderr` rather than contaminating `stdout`
 
 In read-only mode:
 
@@ -293,7 +293,7 @@ In read-only mode:
 
 1. User runs `ep switch`.
 2. Shell hook for the current shell invokes the CLI in shell-emission mode.
-3. CLI discovers available profiles and opens an interactive chooser on the controlling terminal.
+3. CLI discovers available profiles and opens an interactive chooser on the controlling terminal. Rust implementations SHOULD use `inquire::Select` for this chooser.
 4. The chooser SHOULD display profile names together with descriptions when present.
 5. User selects one profile.
 6. CLI performs the same mutation planning and state update as the non-interactive switch flow.
@@ -524,8 +524,8 @@ Recommended runtime dependencies:
   - filesystem operations with path-aware error messages
 - `shell-escape`:
   - shell-safe escaping for emitted `export` commands
-- `dialoguer` and `console`:
-  - interactive profile selection through the terminal without contaminating shell-evaluated `stdout`
+- `inquire`:
+  - interactive profile selection with `Select`, matching the terminal picker style used by `xgit branch`
 - `rustix` with the `process` feature:
   - process checks for opportunistic stale-session cleanup
 

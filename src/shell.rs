@@ -1,9 +1,8 @@
 use crate::config::Profile;
 use crate::error::{EpError, Result};
 use crate::planner::SwitchPlan;
+use inquire::Select;
 use std::collections::BTreeMap;
-use std::fs::OpenOptions;
-use std::io::{BufRead, BufReader, Write};
 
 pub fn emit_plan(plan: &SwitchPlan) -> String {
     let mut script = String::new();
@@ -30,47 +29,43 @@ pub fn choose_profile(profiles: &BTreeMap<String, Profile>) -> Result<String> {
         return Err(EpError::ProfileNotFound("<none configured>".to_owned()));
     }
 
-    let tty = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open("/dev/tty")
+    let options = profile_options(profiles);
+    let selected = Select::new("Select profile:", options)
+        .prompt()
         .map_err(|_| EpError::InteractiveUnavailable)?;
-    let mut reader = BufReader::new(
-        tty.try_clone()
-            .map_err(|_| EpError::InteractiveUnavailable)?,
-    );
-    let mut writer = tty;
 
-    writeln!(writer, "Select profile:").map_err(|_| EpError::InteractiveUnavailable)?;
-    for (index, (name, profile)) in profiles.iter().enumerate() {
-        match profile.description.as_deref() {
-            Some(description) if !description.is_empty() => {
-                writeln!(writer, "{}. {} - {}", index + 1, name, description)
-            }
-            _ => writeln!(writer, "{}. {}", index + 1, name),
-        }
-        .map_err(|_| EpError::InteractiveUnavailable)?;
+    Ok(selected.name)
+}
+
+#[derive(Debug, Clone)]
+struct ProfileOption {
+    name: String,
+    label: String,
+}
+
+impl std::fmt::Display for ProfileOption {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.label)
     }
-    write!(writer, "> ").map_err(|_| EpError::InteractiveUnavailable)?;
-    writer
-        .flush()
-        .map_err(|_| EpError::InteractiveUnavailable)?;
+}
 
-    let mut input = String::new();
-    reader
-        .read_line(&mut input)
-        .map_err(|_| EpError::InteractiveUnavailable)?;
-
-    let selection = input
-        .trim()
-        .parse::<usize>()
-        .map_err(|_| EpError::InvalidSelection)?;
-
+fn profile_options(profiles: &BTreeMap<String, Profile>) -> Vec<ProfileOption> {
     profiles
-        .keys()
-        .nth(selection.saturating_sub(1))
-        .cloned()
-        .ok_or(EpError::InvalidSelection)
+        .iter()
+        .map(|(name, profile)| {
+            let label = match profile.description.as_deref() {
+                Some(description) if !description.is_empty() => {
+                    format!("{name} - {description}")
+                }
+                _ => name.clone(),
+            };
+
+            ProfileOption {
+                name: name.clone(),
+                label,
+            }
+        })
+        .collect()
 }
 
 fn quote_shell_string(value: &str) -> String {
@@ -125,5 +120,31 @@ mod tests {
             emit_plan(&plan),
             "export DOLLAR='$HOME `date`'\nexport EMPTY=''\nexport QUOTE='a'\\''b'\n"
         );
+    }
+
+    #[test]
+    fn profile_options_include_descriptions_without_losing_names() {
+        let mut profiles = BTreeMap::new();
+        profiles.insert(
+            "org_a".to_owned(),
+            Profile {
+                description: Some("Org A dev".to_owned()),
+                vars: BTreeMap::new(),
+            },
+        );
+        profiles.insert(
+            "org_b".to_owned(),
+            Profile {
+                description: None,
+                vars: BTreeMap::new(),
+            },
+        );
+
+        let options = profile_options(&profiles);
+
+        assert_eq!(options[0].name, "org_a");
+        assert_eq!(options[0].to_string(), "org_a - Org A dev");
+        assert_eq!(options[1].name, "org_b");
+        assert_eq!(options[1].to_string(), "org_b");
     }
 }
